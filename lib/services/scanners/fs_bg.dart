@@ -4,8 +4,9 @@ import 'dart:isolate';
 import 'fs_utils.dart';
 
 Future<List<FsEntry>> bgChildren(String root,
-        {int minBytes = 0, Set<String> exclude = const {}, int? olderThanMs}) =>
-    Isolate.run(() => childrenWithSizes(root, minBytes: minBytes, excludeNames: exclude, olderThanMs: olderThanMs));
+        {int minBytes = 0, Set<String> exclude = const {}, Set<String> excludePrefixes = const {}, int? olderThanMs}) =>
+    Isolate.run(() => childrenWithSizes(root,
+        minBytes: minBytes, excludeNames: exclude, excludePrefixes: excludePrefixes, olderThanMs: olderThanMs));
 
 Future<FsEntry?> bgMeasure(String path) => Isolate.run(() => measureDir(path));
 

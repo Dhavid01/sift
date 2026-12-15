@@ -136,6 +136,7 @@ List<FsEntry> childrenWithSizes(
   String root, {
   int minBytes = 0,
   Set<String> excludeNames = const {},
+  Set<String> excludePrefixes = const {},
   int? olderThanMs,
 }) {
   final out = <FsEntry>[];
@@ -149,6 +150,7 @@ List<FsEntry> childrenWithSizes(
     if (k is Link) continue;
     final name = _base(k.path);
     if (excludeNames.contains(name) || name == '.DS_Store') continue;
+    if (excludePrefixes.any(name.startsWith)) continue;
     try {
       final st = k.statSync();
       if (olderThanMs != null && st.modified.millisecondsSinceEpoch > olderThanMs) continue;

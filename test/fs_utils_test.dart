@@ -85,6 +85,17 @@ void main() {
     expect(([live, old]..sort(ChatApps.compareStatuses)).first, same(old));
   });
 
+  test('childrenWithSizes can skip names by prefix', () {
+    put('com.apple.quicklook/x', [1]);
+    put('flutter_tools.abc/y', [1, 2]);
+    final names = childrenWithSizes(tmp.path, excludePrefixes: {'com.apple.'}).map((e) => e.name);
+    expect(names, ['flutter_tools.abc']);
+  });
+
+  test('gradleDaemonRunning answers without throwing', () async {
+    expect(await MacScanner.gradleDaemonRunning(), isA<bool>());
+  });
+
   test('prettyName turns bundle ids into app names', () {
     expect(MacScanner.prettyName('com.spotify.client'), 'Spotify');
     expect(MacScanner.prettyName('com.google.Chrome'), 'Chrome');

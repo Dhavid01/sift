@@ -372,6 +372,18 @@ class _CategoryCardState extends State<_CategoryCard> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Text(info.blurb, style: SiftText.body(13)),
           ),
+          if (c.note != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline_rounded, size: 15, color: SiftColors.amber),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(c.note!, style: SiftText.body(12.5, color: SiftColors.amber))),
+                ],
+              ),
+            ),
           if (info.isMedia)
             Padding(
               padding: const EdgeInsets.all(12),

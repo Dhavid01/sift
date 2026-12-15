@@ -37,6 +37,17 @@ class MacScanner extends JunkScanner {
         'If macOS offers to "Quit & Reopen" Sift, accept it, then scan again. Otherwise just come back here and Sift checks again.',
       ];
 
+  /// True while a Gradle or Kotlin compile daemon is alive. They keep files in
+  /// ~/.gradle/caches open, and clearing it under them breaks the next build.
+  static Future<bool> gradleDaemonRunning() async {
+    try {
+      final r = await Process.run('pgrep', ['-f', 'GradleDaemon|KotlinCompileDaemon']);
+      return r.exitCode == 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> hasFullDiskAccess() => bgCanList(_p('.Trash'));
 
   @override
@@ -125,6 +136,8 @@ class MacScanner extends JunkScanner {
       Directory.systemTemp.path,
       minBytes: 4 * 1024,
       olderThanMs: daysAgoMs(3),
+      // macOS services keep their scratch folders here; they're not ours to remove.
+      excludePrefixes: {'com.apple.'},
     );
     return CategoryResult(
       kind: JunkKind.tempFiles,
@@ -158,9 +171,14 @@ class MacScanner extends JunkScanner {
             title: '$os device support · ${JunkScanner.baseName(e.path)}', contentsOnly: false));
       }
     }
+    String? note;
+    final gradleBusy = await gradleDaemonRunning();
+    if (gradleBusy) {
+      note = 'Gradle cache skipped: Android Studio or a Gradle build is running. Close it (or run ./gradlew --stop) and scan again.';
+    }
     final singles = {
       'Library/Developer/CoreSimulator/Caches': 'Simulator caches',
-      '.gradle/caches': 'Gradle cache',
+      if (!gradleBusy) '.gradle/caches': 'Gradle cache',
       '.npm/_cacache': 'npm cache',
       'Library/Caches/Yarn': 'Yarn cache',
     };
@@ -169,7 +187,7 @@ class MacScanner extends JunkScanner {
       if (e != null && e.bytes > 1024 * 1024) items.add(_dirItem(JunkKind.devJunk, e, title: value));
     }
     items.sort((a, b) => b.bytes.compareTo(a.bytes));
-    return CategoryResult(kind: JunkKind.devJunk, items: items);
+    return CategoryResult(kind: JunkKind.devJunk, items: items, note: note);
   }
 
   Future<CategoryResult> _dups() async {

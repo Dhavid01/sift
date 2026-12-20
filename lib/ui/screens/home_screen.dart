@@ -13,6 +13,7 @@ import '../widgets/ambient_background.dart';
 import '../widgets/common.dart';
 import '../widgets/sheet.dart';
 import '../widgets/storage_ring.dart';
+import 'apps_screen.dart';
 import 'device_select_screen.dart';
 import 'scan_screen.dart';
 
@@ -55,6 +56,16 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 26),
         _ScanButton(onTap: () => _scan(context)),
+        if (s.apps != null) ...[
+          const SizedBox(height: 12),
+          SiftButton(
+            label: 'Uninstall apps',
+            icon: Icons.apps_rounded,
+            ghost: true,
+            height: 52,
+            onPressed: () => Navigator.of(context).push(siftRoute(AppsScreen(manager: s.apps!))),
+          ),
+        ],
       ],
     );
 

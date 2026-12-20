@@ -31,4 +31,7 @@ Future<List<DupEntry>> bgDuplicates(List<String> roots,
 
 Future<DeleteOutcome> bgDelete(List<DeleteRequest> reqs) => Isolate.run(() => deletePaths(reqs));
 
+Future<List<FsEntry>> bgNamedDirs(String root, Set<String> names, {int maxDepth = 6, int minBytes = 1}) =>
+    Isolate.run(() => findNamedDirs(root, names, maxDepth: maxDepth, minBytes: minBytes));
+
 int daysAgoMs(int days) => DateTime.now().subtract(Duration(days: days)).millisecondsSinceEpoch;

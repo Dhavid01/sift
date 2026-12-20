@@ -10,6 +10,7 @@ import 'fs_utils.dart';
 import 'ios_scanner.dart';
 import 'mac_scanner.dart';
 import 'media_scanner.dart';
+import 'windows_scanner.dart';
 
 typedef ScanProgress = void Function(JunkKind kind, CategoryResult? result);
 
@@ -41,6 +42,7 @@ abstract class JunkScanner {
       DeviceKind.iphone => IosScanner(),
       DeviceKind.android => AndroidScanner(sdk: device.androidSdk ?? 30),
       DeviceKind.mac => MacScanner(),
+      DeviceKind.windows => WindowsScanner(),
     };
   }
 
@@ -135,7 +137,7 @@ abstract class JunkScanner {
 
   // Helpers shared by file-system scanners.
 
-  static String home() => Platform.environment['HOME'] ?? '';
+  static String home() => Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'] ?? '';
 
   static String baseName(String path) {
     final parts = path.split(Platform.pathSeparator).where((s) => s.isNotEmpty).toList();

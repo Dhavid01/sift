@@ -19,6 +19,10 @@ class DemoScanner extends JunkScanner {
             JunkKind.appCache, JunkKind.thumbnails, JunkKind.chatCache, JunkKind.chatStatuses, JunkKind.apks, JunkKind.logs, JunkKind.screenshots,
             JunkKind.duplicates, JunkKind.oldDownloads, JunkKind.emptyFolders,
           ],
+        DeviceKind.windows => [
+            JunkKind.tempFiles, JunkKind.systemCache, JunkKind.logs, JunkKind.installers, JunkKind.devJunk,
+            JunkKind.duplicates, JunkKind.largeFiles,
+          ],
         DeviceKind.mac => [
             JunkKind.systemCache, JunkKind.logs, JunkKind.trash, JunkKind.installers, JunkKind.devJunk,
             JunkKind.duplicates, JunkKind.largeFiles,
@@ -35,6 +39,7 @@ class DemoScanner extends JunkScanner {
     JunkKind.duplicates: ['IMG_4402 (1).jpg', 'Report copy.pdf', 'song.mp3', 'Contract (2).pdf'],
     JunkKind.largeFiles: ['ubuntu-24.04.iso', 'wedding-raw.mov', 'backup-2023.zip'],
     JunkKind.thumbnails: ['DCIM/.thumbnails'],
+    JunkKind.tempFiles: ['setup_2231.tmp', 'chrome_installer', 'vs_bootstrapper'],
     JunkKind.chatCache: ['WhatsApp link previews', 'WhatsApp thumbnails', 'WhatsApp deleted media'],
     JunkKind.chatStatuses: ['WhatsApp · Video status', 'WhatsApp · Photo status', 'WhatsApp · Voice status'],
     JunkKind.apks: ['WhatsApp.apk', 'game-mod.xapk', 'Spotify_9.0.apk'],

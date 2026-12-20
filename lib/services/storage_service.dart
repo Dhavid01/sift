@@ -1,4 +1,9 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import 'windows_shell.dart';
 
 class StorageInfo {
   const StorageInfo({required this.total, required this.free});
@@ -12,7 +17,15 @@ class StorageInfo {
 class StorageService {
   static const _ch = MethodChannel('sift/storage');
 
+  static bool get _windows => !kIsWeb && Platform.isWindows;
+
   static Future<StorageInfo?> read() async {
+    if (_windows) {
+      final out = await WindowsShell.psText(r'$d = Get-PSDrive C; "$($d.Used) $($d.Free)"');
+      final parts = out.split(' ');
+      final used = int.tryParse(parts.first), free = parts.length > 1 ? int.tryParse(parts[1]) : null;
+      return used == null || free == null ? null : StorageInfo(total: used + free, free: free);
+    }
     try {
       final m = await _ch.invokeMapMethod<String, dynamic>('getStorage');
       if (m == null) return null;
@@ -54,6 +67,12 @@ class StorageService {
   }
 
   static Future<void> reveal(String path) async {
+    if (_windows) {
+      try {
+        await Process.run('explorer.exe', ['/select,$path']);
+      } catch (_) {}
+      return;
+    }
     try {
       await _ch.invokeMethod('reveal', {'path': path});
     } catch (_) {}

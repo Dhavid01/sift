@@ -84,6 +84,16 @@ class _GlyphPainter extends CustomPainter {
           ..lineTo(s * 0.1, s * 0.82)
           ..close();
         canvas.drawPath(base, stroke);
+      case DeviceKind.windows:
+        // A desktop monitor on a stand.
+        screen = RRect.fromRectAndRadius(
+          Rect.fromLTWH(s * 0.08, s * 0.16, s * 0.84, s * 0.54),
+          Radius.circular(s * 0.035),
+        );
+        _screenFill(canvas, screen);
+        canvas.drawRRect(screen, stroke);
+        canvas.drawLine(Offset(s / 2, s * 0.7), Offset(s / 2, s * 0.8), stroke);
+        canvas.drawLine(Offset(s * 0.32, s * 0.82), Offset(s * 0.68, s * 0.82), stroke);
     }
 
     if (glow > 0) {

@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import '../models/device.dart';
+import '../models/installed_app.dart';
 import '../models/junk.dart';
+import '../services/apps/app_manager.dart';
 import '../services/device_service.dart';
 import '../services/history_service.dart';
 import '../services/scanners/junk_scanner.dart';
@@ -10,6 +12,9 @@ import '../services/storage_service.dart';
 class AppState extends ChangeNotifier {
   late DeviceProfile device;
   late JunkScanner scanner;
+
+  /// Null where apps can't be uninstalled (iPhone).
+  AppManager? apps;
   late HistoryService _history;
   StorageInfo? storage;
   List<CleanRecord> history = [];
@@ -34,6 +39,7 @@ class AppState extends ChangeNotifier {
     // Only the device Sift is running on can be cleaned (any device in preview mode).
     if (savedKind != null && (device.isDemo || savedKind == device.kind)) chosen = savedKind;
     scanner = JunkScanner.forDevice(device, demoAs: chosen);
+    apps = AppManager.forDevice(device, demoAs: chosen);
     await refreshStorage();
     ready = true;
     notifyListeners();
@@ -44,6 +50,7 @@ class AppState extends ChangeNotifier {
   Future<void> choose(DeviceKind k) async {
     chosen = k;
     scanner = JunkScanner.forDevice(device, demoAs: k);
+    apps = AppManager.forDevice(device, demoAs: k);
     await _history.setChosenDevice(k.name);
     notifyListeners();
   }
@@ -114,6 +121,13 @@ class AppState extends ChangeNotifier {
       scan == null ? const [] : scan!.allItems.where(isSelected).toList();
 
   int get selectedBytes => selectedItems.fold(0, (a, b) => a + b.bytes);
+
+  /// Uninstalls that really freed space (not ones that only went to the Trash).
+  Future<void> recordUninstall(UninstallReport r) async {
+    history = [CleanRecord(at: DateTime.now(), bytes: r.freedBytes, items: r.removed), ...history];
+    await _history.save(history);
+    await refreshStorage();
+  }
 
   Future<void> recordClean(CleanReport r) async {
     history = [CleanRecord(at: DateTime.now(), bytes: r.freedBytes, items: r.deleted), ...history];

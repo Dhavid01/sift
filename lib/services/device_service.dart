@@ -41,6 +41,15 @@ class DeviceService {
           os: 'macOS ${m.majorVersion}.${m.minorVersion}',
         );
       }
+      if (Platform.isWindows) {
+        final w = await info.windowsInfo;
+        return DeviceProfile(
+          kind: DeviceKind.windows,
+          name: w.computerName,
+          model: w.productName.isNotEmpty ? w.productName : 'Windows PC',
+          os: w.displayVersion.isNotEmpty ? 'Windows ${w.displayVersion}' : 'Windows',
+        );
+      }
       return _demo(Platform.operatingSystem);
     } catch (_) {
       if (!kIsWeb && Platform.isIOS) {
@@ -51,6 +60,9 @@ class DeviceService {
       }
       if (!kIsWeb && Platform.isMacOS) {
         return const DeviceProfile(kind: DeviceKind.mac, name: 'Mac', model: 'Mac', os: 'macOS');
+      }
+      if (!kIsWeb && Platform.isWindows) {
+        return const DeviceProfile(kind: DeviceKind.windows, name: 'Windows PC', model: 'Windows PC', os: 'Windows');
       }
       return _demo('Unknown');
     }

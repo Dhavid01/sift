@@ -174,6 +174,44 @@ List<FsEntry> childrenWithSizes(
   return out;
 }
 
+/// Folders under [root] whose name is in [names] (case-insensitive), measured.
+/// A matched folder isn't searched further, so nothing is counted twice.
+List<FsEntry> findNamedDirs(String root, Set<String> names, {int maxDepth = 6, int minBytes = 1}) {
+  final wanted = {for (final n in names) n.toLowerCase()};
+  final out = <FsEntry>[];
+  final stack = <(String, int)>[(root, 0)];
+  var seen = 0;
+  while (stack.isNotEmpty) {
+    final (dir, depth) = stack.removeLast();
+    List<FileSystemEntity> kids;
+    try {
+      kids = Directory(dir).listSync(followLinks: false);
+    } catch (_) {
+      continue;
+    }
+    for (final k in kids) {
+      if (k is! Directory || ++seen > 200000) continue;
+      final name = _base(k.path);
+      if (wanted.contains(name.toLowerCase())) {
+        final (bytes, files) = dirStats(k.path);
+        if (bytes >= minBytes) {
+          int mod;
+          try {
+            mod = k.statSync().modified.millisecondsSinceEpoch;
+          } catch (_) {
+            mod = 0;
+          }
+          out.add(FsEntry(path: k.path, bytes: bytes, modifiedMs: mod, isDir: true, files: files));
+        }
+      } else if (depth + 1 < maxDepth) {
+        stack.add((k.path, depth + 1));
+      }
+    }
+  }
+  out.sort((a, b) => b.bytes.compareTo(a.bytes));
+  return out;
+}
+
 /// Throws if the folder can't be listed (used to detect missing permissions).
 bool canList(String path) {
   try {

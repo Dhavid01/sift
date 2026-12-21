@@ -121,14 +121,27 @@ class MacAppManager extends AppManager {
   @override
   Future<UninstallReport> uninstall(InstalledApp app, List<AppFile> picked) async {
     final bundle = app.path!;
-    final gone = await AppsBridge.trash([bundle]);
-    if (!gone.contains(bundle)) {
-      return UninstallReport(
-        appRemoved: false,
-        problem: 'macOS stopped Sift from moving ${app.name} to the Trash. '
-            'Turn Sift on under System Settings › Privacy & Security › App Management, then try again.',
-        canFix: true,
-      );
+    switch (await AppsBridge.trashApp(bundle, app.name)) {
+      case 'trashed':
+        break;
+      case 'cancelled':
+        return UninstallReport(
+          appRemoved: false,
+          problem: '${app.name} came from the App Store or an installer, so macOS needs your password to remove it. '
+              'Nothing was touched.',
+        );
+      case 'blocked':
+        return UninstallReport(
+          appRemoved: false,
+          problem: 'macOS stopped Sift from moving ${app.name} to the Trash. '
+              'Turn Sift on under System Settings › Privacy & Security › App Management, then try again.',
+          canFix: true,
+        );
+      default:
+        return UninstallReport(
+          appRemoved: false,
+          problem: "Sift couldn't move ${app.name} to the Trash. You can drag it to the Trash in Finder instead.",
+        );
     }
     final rest = [for (final f in picked) if (!f.locked && f.path != null) f];
     final trashed = await AppsBridge.trash([for (final f in rest) f.path!]);

@@ -5,7 +5,9 @@ import 'dart:io';
 class WindowsShell {
   static Future<ProcessResult> ps(String script) {
     final units = script.codeUnits;
-    final bytes = <int>[for (final u in units) ...[u & 0xff, u >> 8]];
+    final bytes = <int>[
+      for (final u in units) ...[u & 0xff, u >> 8],
+    ];
     return Process.run('powershell.exe', [
       '-NoProfile',
       '-NonInteractive',
@@ -44,13 +46,17 @@ foreach (\$p in @($list)) {
     if (-not (Test-Path -LiteralPath \$p)) { Write-Output \$p }
   } catch {}
 }''');
-    return {for (final l in const LineSplitter().convert(out)) if (l.trim().isNotEmpty) l.trim()};
+    return {
+      for (final l in const LineSplitter().convert(out))
+        if (l.trim().isNotEmpty) l.trim(),
+    };
   }
 
   /// Is any Gradle or Kotlin compile daemon running?
   static Future<bool> gradleDaemonRunning() async {
     final out = await psText(
-        "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | ForEach-Object { \$_.CommandLine }");
+      "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | ForEach-Object { \$_.CommandLine }",
+    );
     return out.contains('GradleDaemon') || out.contains('KotlinCompileDaemon');
   }
 }

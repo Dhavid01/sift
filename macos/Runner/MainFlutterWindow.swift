@@ -87,6 +87,17 @@ class MainFlutterWindow: NSWindow {
           }
           DispatchQueue.main.async { result(moved) }
         }
+      case "trashApp":
+        // The app bundle itself; asks for the admin password when it belongs to root (App Store apps).
+        guard let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
+          result("failed")
+          return
+        }
+        let name = (args["name"] as? String) ?? "this app"
+        DispatchQueue.global(qos: .userInitiated).async {
+          let r = MainFlutterWindow.trashApp(path, name: name)
+          DispatchQueue.main.async { result(r) }
+        }
       case "openAppManagement":
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles") {
           NSWorkspace.shared.open(url)
@@ -98,6 +109,48 @@ class MainFlutterWindow: NSWindow {
     }
 
     super.awakeFromNib()
+  }
+
+  /// "trashed", "cancelled" (password prompt dismissed), "blocked" (App Management) or "failed".
+  static func trashApp(_ path: String, name: String) -> String {
+    let fm = FileManager.default
+    let url = URL(fileURLWithPath: path)
+    func tryTrash() -> Bool {
+      do {
+        try fm.trashItem(at: url, resultingItemURL: nil)
+        return true
+      } catch {
+        return !fm.fileExists(atPath: path)
+      }
+    }
+    if tryTrash() { return "trashed" }
+    let owner = ((try? fm.attributesOfItem(atPath: path))?[.ownerAccountID] as? NSNumber)?.uint32Value
+    if owner == getuid() { return "blocked" }
+
+    // Installed as root (App Store, pkg installers): give it to this user with macOS's own
+    // password prompt, then trash it normally so Put Back still works.
+    func esc(_ s: String) -> String {
+      s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+    }
+    let script = "do shell script \"/usr/sbin/chown -R \(getuid()) \" & quoted form of \"\(esc(path))\" "
+      + "with prompt \"Sift wants to move “\(esc(name))” to the Trash.\" with administrator privileges"
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+    p.arguments = ["-e", script]
+    let err = Pipe()
+    p.standardError = err
+    p.standardOutput = Pipe()
+    do {
+      try p.run()
+      p.waitUntilExit()
+    } catch {
+      return "failed"
+    }
+    if p.terminationStatus != 0 {
+      let msg = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+      return msg.contains("-128") ? "cancelled" : "failed"
+    }
+    return tryTrash() ? "trashed" : "blocked"
   }
 
   /// Apps in /Applications and ~/Applications (one level of subfolders too, e.g. "Adobe Photoshop 2025/").

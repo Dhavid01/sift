@@ -43,6 +43,16 @@ class AppsBridge {
     }
   }
 
+  /// Trashes an app bundle, asking for the admin password if root owns it.
+  /// "trashed", "cancelled", "blocked" (App Management) or "failed".
+  static Future<String> trashApp(String path, String name) async {
+    try {
+      return await _ch.invokeMethod<String>('trashApp', {'path': path, 'name': name}) ?? 'failed';
+    } catch (_) {
+      return 'failed';
+    }
+  }
+
   static Future<void> openAppManagement() async {
     try {
       await _ch.invokeMethod('openAppManagement');
